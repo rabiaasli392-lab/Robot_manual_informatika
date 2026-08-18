@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tugas Robot - Informatika Kelas 7</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background-color: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.85); display: flex; align-items: center; justify-content: center; z-index: 999; }
+    .modal-box { background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; }
+    .modal-box h2 { margin-top: 0; color: #1e3a8a; }
+    .input-group { margin-bottom: 15px; text-align: left; }
+    .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+    .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: #1e3a8a; }
+    .student-info-bar { background: #e0f2fe; border: 1px solid #bae6fd; color: #0369a1; padding: 8px 15px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; font-weight: bold; }
+    .container { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: white; padding: 20px; border-radius: 12px; }
+    .game-section { display: flex; flex-direction: column; align-items: center; }
+    .level-selector { margin-bottom: 15px; display: flex; gap: 10px; }
+    .btn-level { padding: 8px 16px; border: 2px solid #cbd5e1; background: #f1f5f9; color: #64748b; border-radius: 20px; font-weight: bold; cursor: not-allowed; }
+    .btn-level.active { background: #3b82f6; border-color: #3b82f6; color: white; }
+    .btn-level.completed { background: #22c55e; border-color: #22c55e; color: white; }
+    .grid-container { display: grid; grid-template-columns: repeat(5, 60px); grid-template-rows: repeat(5, 60px); gap: 4px; background-color: #cbd5e1; padding: 6px; border-radius: 8px; margin-bottom: 15px; }
+    .cell { width: 60px; height: 60px; background-color: #f8fafc; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .cell.wall { background-color: #334155; }
+    .cell.goal { background-color: #dcfce7; }
+    .robot { transition: transform 0.3s ease; display: inline-block; }
+    .code-section { display: flex; flex-direction: column; gap: 15px; }
+    .toolbox, .workspace { background: #f1f5f9; padding: 12px; border-radius: 8px; }
+    .command-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-cmd { padding: 8px 12px; border: none; border-radius: 6px; color: white; font-weight: bold; cursor: pointer; }
+    .btn-move { background-color: #2563eb; }
+    .btn-turn { background-color: #0284c7; }
+    .btn-loop { background-color: #d97706; }
+    .program-list { min-height: 120px; max-height: 160px; overflow-y: auto; background: white; border: 2px dashed #cbd5e1; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .command-item { padding: 6px 10px; border-radius: 4px; color: white; font-size: 13px; font-weight: bold; display: flex; justify-content: space-between; }
+    .btn-delete { background: transparent; border: none; color: white; cursor: pointer; font-weight: bold; }
+    .controls { display: flex; gap: 10px; }
+    .btn-action { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: bold; color: white; cursor: pointer; }
+    .btn-run { background-color: #16a34a; }
+    .btn-reset { background-color: #dc2626; }
+    .btn-clear { background-color: #64748b; }
+    .status-box { padding: 10px; border-radius: 6px; text-align: center; font-weight: bold; min-height: 20px; }
+    .status-info { background-color: #e0f2fe; color: #0369a1; }
+    .status-success { background-color: #dcfce7; color: #15803d; }
+    .status-error { background-color: #fee2e2; color: #b91c1c; }
+  </style>
+</head>
+<body>
+
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2>📋 Identitas Siswa</h2>
+      <p style="font-size: 13px; color: #64748b;">Isi nama dan kelas sebelum mengerjakan tugas.</p>
+      <form id="studentForm" onsubmit="startTask(event)">
+        <div class="input-group">
+          <label>Nama Lengkap Siswa:</label>
+          <input type="text" id="studentName" required placeholder="Contoh: Ahmad Rizky">
+        </div>
+        <div class="input-group">
+          <label>Kelas:</label>
+          <select id="studentClass" required>
+            <option value="">-- Pilih Kelas --</option>
+            <option value="7A">7A</option>
+            <option value="7B">7B</option>
+            <option value="7C">7C</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-action btn-run" style="width: 100%;">Mulai Kerjakan PR</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1>🤖 Robot Maze Navigator</h1>
+    <p>Informatika Kelas 7</p>
+  </div>
+
+  <div class="container">
+    <div class="game-section">
+      <div id="studentDisplayBar" class="student-info-bar" style="width: 100%; display: none;">
+        <span id="displayName">Siswa: -</span>
+        <span id="displayClass">Kelas: -</span>
+      </div>
+
+      <div class="level-selector">
+        <button id="btnLvl1" class="btn-level active">Level 1</button>
+        <button id="btnLvl2" class="btn-level">Level 2</button>
+        <button id="btnLvl3" class="btn-level">Level 3</button>
+      </div>
+
+      <div id="grid" class="grid-container"></div>
+      <div id="status" class="status-box status-info">Susun perintah dan klik "Jalankan Kode"</div>
+    </div>
+
+    <div class="code-section">
+      <div class="toolbox">
+        <h3>Blok Perintah</h3>
+        <div class="command-buttons">
+          <button class="btn-cmd btn-move" onclick="addCommand('FORWARD')">⬆️ Maju</button>
+          <button class="btn-cmd btn-turn" onclick="addCommand('LEFT')">↪️ Belok Kiri</button>
+          <button class="btn-cmd btn-turn" onclick="addCommand('RIGHT')">↩️ Belok Kanan</button>
+          <button class="btn-cmd btn-loop" onclick="addCommand('LOOP_2')">🔁 Ulangi (2x Maju)</button>
+          <button class="btn-cmd btn-loop" onclick="addCommand('LOOP_3')">🔁 Ulangi (3x Maju)</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <h3>Urutan Kode Anda</h3>
+        <div id="program-list" class="program-list"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-action btn-run" onclick="runProgram()">▶️ Jalankan Kode</button>
+        <button class="btn-action btn-reset" onclick="resetRobot()">🔄 Reset</button>
+        <button class="btn-action btn-clear" onclick="clearProgram()">🗑️ Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ TEMPELKAN URL DARI LANGKAH 1 DI DALAM TANDA PETIK DI BAWAH INI:
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwReYKOxlM1t0ee4J-1HfDGJQvHFBVfsjih1QA362uQ7zEyQ6u_E6oisXLmByAs6hUx/exec";
+
+    let studentData = { nama: "", kelas: "", failedAttempts: { 1: 0, 2: 0, 3: 0 }, scores: { 1: 0, 2: 0, 3: 0 } };
+    const levels = {
+      1: { start: { x: 0, y: 4, dir: 0 }, goal: { x: 0, y: 0 }, walls: [] },
+      2: { start: { x: 0, y: 4, dir: 1 }, goal: { x: 4, y: 0 }, walls: [{x: 2, y: 4}, {x: 2, y: 3}, {x: 2, y: 2}, {x: 2, y: 1}] },
+      3: { start: { x: 0, y: 4, dir: 1 }, goal: { x: 4, y: 4 }, walls: [{x: 1, y: 4}, {x: 3, y: 4}, {x: 3, y: 3}, {x: 3, y: 2}, {x: 1, y: 2}, {x: 1, y: 1}] }
+    };
+
+    let currentLevel = 1, robot = { x: 0, y: 0, dir: 0 }, commands = [], isRunning = false;
+    const gridEl = document.getElementById('grid'), programListEl = document.getElementById('program-list'), statusEl = document.getElementById('status');
+
+    function startTask(e) {
+      e.preventDefault();
+      studentData.nama = document.getElementById('studentName').value.trim();
+      studentData.kelas = document.getElementById('studentClass').value;
+      document.getElementById('displayName').textContent = "Siswa: " + studentData.nama;
+      document.getElementById('displayClass').textContent = "Kelas: " + studentData.kelas;
+      document.getElementById('studentDisplayBar').style.display = 'flex';
+      document.getElementById('loginModal').style.display = 'none';
+      loadLevel(1);
+    }
+
+    function calculateScore(fails) {
+      let score = 100 - (fails * 2);
+      return score < 60 ? 60 : score;
+    }
+
+    function loadLevel(lvl) {
+      if (isRunning) return;
+      currentLevel = lvl;
+      document.querySelectorAll('.btn-level').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx + 1 === lvl);
+      });
+      robot = { ...levels[lvl].start };
+      clearProgram();
+      renderGrid();
+      setStatus(`Level ${lvl}: Bawa robot ke baterai target`, 'info');
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      const lvlData = levels[currentLevel];
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 5; x++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (lvlData.walls.some(w => w.x === x && w.y === y)) cell.classList.add('wall');
+          if (lvlData.goal.x === x && lvlData.goal.y === y) { cell.classList.add('goal'); cell.innerHTML = '🔋'; }
+          if (robot.x === x && robot.y === y) {
+            const rEl = document.createElement('span');
+            rEl.className = 'robot'; rEl.innerHTML = '🤖';
+            rEl.style.transform = `rotate(${robot.dir * 90}deg)`;
+            cell.appendChild(rEl);
+          }
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function addCommand(type) { if (!isRunning) { commands.push(type); renderProgramList(); } }
+    function removeCommand(idx) { if (!isRunning) { commands.splice(idx, 1); renderProgramList(); } }
+    function clearProgram() { if (!isRunning) { commands = []; renderProgramList(); resetRobot(); } }
+
+    function renderProgramList() {
+      programListEl.innerHTML = '';
+      commands.forEach((cmd, idx) => {
+        const item = document.createElement('div');
+        item.className = 'command-item';
+        let txt = cmd === 'FORWARD' ? '⬆️ Maju' : cmd === 'LEFT' ? '↪️ Kiri' : cmd === 'RIGHT' ? '↩️ Kanan' : cmd === 'LOOP_2' ? '🔁 2x Maju' : '🔁 3x Maju';
+        let cls = cmd.includes('LOOP') ? 'btn-loop' : cmd.includes('FORWARD') ? 'btn-move' : 'btn-turn';
+        item.classList.add(cls);
+        item.innerHTML = `<span>${idx + 1}. ${txt}</span><button class="btn-delete" onclick="removeCommand(${idx})">✕</button>`;
+        programListEl.appendChild(item);
+      });
+    }
+
+    function resetRobot() { if (!isRunning) { robot = { ...levels[currentLevel].start }; renderGrid(); } }
+
+    async function runProgram() {
+      if (isRunning || commands.length === 0) return;
+      isRunning = true; resetRobot();
+      for (let i = 0; i < commands.length; i++) {
+        const cmd = commands[i];
+        if (cmd === 'LOOP_2') { await moveFwd(); if(isRunning) await moveFwd(); }
+        else if (cmd === 'LOOP_3') { await moveFwd(); if(isRunning) await moveFwd(); if(isRunning) await moveFwd(); }
+        else if (cmd === 'FORWARD') await moveFwd();
+        else if (cmd === 'LEFT') { robot.dir = (robot.dir + 3) % 4; renderGrid(); await sleep(300); }
+        else if (cmd === 'RIGHT') { robot.dir = (robot.dir + 1) % 4; renderGrid(); await sleep(300); }
+        if (!isRunning) break;
+      }
+      if (isRunning) checkWin();
+      isRunning = false;
+    }
+
+    async function moveFwd() {
+      let dx = 0, dy = 0;
+      if (robot.dir === 0) dy = -1; else if (robot.dir === 1) dx = 1; else if (robot.dir === 2) dy = 1; else if (robot.dir === 3) dx = -1;
+      let nx = robot.x + dx, ny = robot.y + dy;
+      if (nx < 0 || nx > 4 || ny < 0 || ny > 4 || levels[currentLevel].walls.some(w => w.x === nx && w.y === ny)) {
+        setStatus("💥 Nabrak!", 'error'); studentData.failedAttempts[currentLevel]++; isRunning = false; return;
+      }
+      robot.x = nx; robot.y = ny; renderGrid(); await sleep(300);
+    }
+
+    function checkWin() {
+      const g = levels[currentLevel].goal;
+      if (robot.x === g.x && robot.y === g.y) {
+        studentData.scores[currentLevel] = calculateScore(studentData.failedAttempts[currentLevel]);
+        document.getElementById(`btnLvl${currentLevel}`).classList.add('completed');
+        if (currentLevel < 3) {
+          setStatus(`🎉 Level ${currentLevel} Selesai! Lanjut...`, 'success');
+          setTimeout(() => loadLevel(currentLevel + 1), 1000);
+        } else {
+          setStatus("🎉 Selesai!", 'success');
+          sendData();
+        }
+      } else {
+        setStatus("⚠️ Belum sampai target!", 'error');
+        studentData.failedAttempts[currentLevel]++;
+      }
+    }
+
+    function sendData() {
+      setStatus("⏳ Mengirim nilai ke Guru...", 'info');
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nama: studentData.nama,
+          kelas: studentData.kelas,
+          scoreLvl1: studentData.scores[1],
+          scoreLvl2: studentData.scores[2],
+          scoreLvl3: studentData.scores[3]
+        })
+      }).then(() => {
+        alert("Selamat! Tugas kamu sudah berhasil terkirim ke Guru.");
+        setStatus("✅ Tugas Berhasil Dikirim!", 'success');
+      });
+    }
+
+    function setStatus(t, c) { statusEl.textContent = t; statusEl.className = `status-box status-${c}`; }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  </script>
+</body>
+</html>
